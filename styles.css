@@ -185,7 +185,7 @@ select.field {
   .main { width: 100%; padding-bottom: 32px; }
   .app.no-tabs .main { padding-bottom: 32px; }
   .topbar { padding: 0 12px; height: 60px; max-width: calc(var(--col) + 24px); margin: 0 auto; background: var(--bg); }
-  .topbar .brand { display: none; }
+  .topbar .brand { display: none !important; }
   .topbar .desk-title { display: block; padding-left: 4px; }
   .topbar.hide { transform: none; }
   .page { padding: 8px 20px 24px; }
@@ -194,7 +194,7 @@ select.field {
   .app { grid-template-columns: 236px minmax(0, 1fr) 340px; }
   .rail .brand { justify-content: flex-start; padding-left: 14px; }
   .rail .brand .mark { display: none; }
-  .rail .brand .word { display: inline; }
+  .rail .brand .word { display: inline-flex; align-items: center; }
   .rail-link .lbl { display: inline; }
   .rail-link .badge-n { left: auto; right: 12px; top: 15px; }
   .aside { display: block; position: sticky; top: 0; height: 100dvh; overflow: auto; padding: 32px 28px; }
@@ -460,3 +460,7 @@ button.item { font: inherit; }
 
 .page.stack > .sticky-cta:last-child { margin-top: 24px; }
 .aside .item h3 { text-transform: none; letter-spacing: 0; color: var(--ink); font-size: 15px; margin: 0; }
+.login .logo { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.login .logo-mark { width: 72px; height: 72px; }
+.word-mark { width: .9em; height: .9em; margin-right: .28em; vertical-align: -.1em; }
+.topbar .brand { display: inline-flex; align-items: center; }
