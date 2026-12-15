@@ -170,7 +170,7 @@
     $('#root').innerHTML = `
       <div class="app">
         <nav class="rail" aria-label="Main">
-          <a class="brand" href="${home()}" aria-label="Chairly home"><span class="mark"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#111111"/><path d="M43 19.5A15 15 0 1 0 31 46H47" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="37.5" cy="31" r="4.6" fill="#7BD88F"/></svg></span><span class="word"><svg class="word-mark" viewBox="14 14 38 38" aria-hidden="true"><path d="M43 19.5A15 15 0 1 0 31 46H47" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="37.5" cy="31" r="4.6" fill="#3FA35B"/></svg>Chairly</span></a>
+          <a class="brand" href="${home()}" aria-label="Chairly home"><span class="mark"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#111111"/><path d="M18.5 16.5 L22 20.5" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/><path d="M23.5 26 L27.5 37 Q28.5 39.5 31.5 39.5 H43.5 L49.5 47" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 39.5 V49.5 M28 49.5 H42" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="26.5" r="4.6" fill="#7BD88F"/></svg></span><span class="word"><svg class="word-mark" viewBox="14 12 40 40" aria-hidden="true"><path d="M18.5 16.5 L22 20.5" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><path d="M23.5 26 L27.5 37 Q28.5 39.5 31.5 39.5 H43.5 L49.5 47" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 39.5 V49.5 M28 49.5 H42" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="26.5" r="4.6" fill="#3FA35B"/></svg>Chairly</span></a>
           ${items.map((n) => `<a class="rail-link" href="${n.href}" data-tab="${n.tab}">${icon(n.ic)}<span class="lbl">${n.plus ? 'Post a shift' : n.label}</span><span class="badge-n" data-badge="${n.tab}" hidden></span></a>`).join('')}
           <div class="grow"></div>
           <button class="rail-link" data-act="switch-mode" style="border:0;background:none;font:inherit;text-align:left">${icon('swap')}<span class="lbl">${mode === 'pro' ? 'Practice app' : 'Professional app'}</span></button>
@@ -191,7 +191,7 @@
     el.hidden = !!r.noTop;
     const lead = t.back
       ? `<a class="icon-btn" href="${t.back}" data-back aria-label="Back">${icon('back')}</a>${t.title ? `<h1>${esc(t.title)}</h1>` : ''}`
-      : `<a class="brand" href="${home()}"><svg class="word-mark" viewBox="14 14 38 38" aria-hidden="true"><path d="M43 19.5A15 15 0 1 0 31 46H47" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="37.5" cy="31" r="4.6" fill="#3FA35B"/></svg>Chairly</a>${t.title ? `<h1 class="desk-title">${esc(t.title)}</h1>` : ''}`;
+      : `<a class="brand" href="${home()}"><svg class="word-mark" viewBox="14 12 40 40" aria-hidden="true"><path d="M18.5 16.5 L22 20.5" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><path d="M23.5 26 L27.5 37 Q28.5 39.5 31.5 39.5 H43.5 L49.5 47" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 39.5 V49.5 M28 49.5 H42" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="26.5" r="4.6" fill="#3FA35B"/></svg>Chairly</a>${t.title ? `<h1 class="desk-title">${esc(t.title)}</h1>` : ''}`;
     el.innerHTML = `<div class="lead">${t.leadHtml || lead}</div><div class="acts">${t.actions || ''}</div>`;
   }
   function markNav(tab) {
@@ -215,7 +215,7 @@
     $('#root').innerHTML = `
       <main class="login">
         <form class="login-card" id="login-form" novalidate>
-          <div class="logo"><svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#111111"/><path d="M43 19.5A15 15 0 1 0 31 46H47" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="37.5" cy="31" r="4.6" fill="#7BD88F"/></svg>Chairly</div>
+          <div class="logo"><svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#111111"/><path d="M18.5 16.5 L22 20.5" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/><path d="M23.5 26 L27.5 37 Q28.5 39.5 31.5 39.5 H43.5 L49.5 47" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 39.5 V49.5 M28 49.5 H42" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="26.5" r="4.6" fill="#7BD88F"/></svg>Chairly</div>
           <p class="tagline">${loginMode === 'pro' ? 'Pick up dental shifts near you.' : 'Fill an empty chair from your phone.'}</p>
           <div class="seg" role="group" aria-label="Which app">
             <button type="button" data-act="login-mode" data-id="pro" aria-pressed="${loginMode === 'pro'}">Professional</button>
