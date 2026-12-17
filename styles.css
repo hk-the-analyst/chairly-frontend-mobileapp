@@ -222,12 +222,14 @@ select.field {
 .discover .sub { font-size: 14px; color: var(--muted); margin: 0 4px 12px; }
 .deck { position: relative; flex: 1; min-height: 0; }
 .swipe {
-  position: absolute; inset: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  position: absolute; inset: 0; background: var(--card); border: 1px solid #D4D3CF; border-radius: 16px;
   overflow: hidden; display: flex; flex-direction: column; touch-action: pan-y; user-select: none; -webkit-user-select: none;
   will-change: transform; transform-origin: 50% 90%; cursor: grab;
+  box-shadow: 0 1px 2px rgba(17,17,17,.06), 0 12px 28px -10px rgba(17,17,17,.20), 0 24px 44px -24px rgba(17,17,17,.14);
 }
+.swipe.under { box-shadow: 0 1px 2px rgba(17,17,17,.05), 0 8px 18px -10px rgba(17,17,17,.12); }
 .swipe.under { transform: scale(0.955) translateY(10px); opacity: .9; pointer-events: none; transition: transform .3s var(--ease), opacity .3s; }
-.swipe.dragging { cursor: grabbing; transition: none; }
+.swipe.dragging { cursor: grabbing; transition: none; box-shadow: 0 2px 4px rgba(17,17,17,.08), 0 22px 44px -12px rgba(17,17,17,.28); }
 .swipe.settle { transition: transform .35s var(--ease); }
 .swipe.fly { transition: transform .32s cubic-bezier(.3,.7,.4,1), opacity .32s; pointer-events: none; }
 .swipe .hero { height: 34%; min-height: 120px; max-height: 200px; position: relative; display: flex; align-items: flex-end; padding: 16px; flex: none; }
@@ -554,7 +556,7 @@ html.desk .main.dk-main { max-width: none; padding: 0; }
 .dk-story .ring.add { border: 1.5px dashed var(--muted); display: grid; place-items: center; }
 .dk-story .nm { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.25; }
 .dk-post {
-  background: var(--card); border: 1px solid var(--dk-line2); border-radius: 16px; overflow: hidden;
+  background: var(--card); border: 1px solid #CFCDC8; border-radius: 16px; overflow: hidden;
   box-shadow: 0 1px 2px rgba(17,17,17,.06), 0 14px 32px -10px rgba(17,17,17,.22), 0 28px 48px -24px rgba(17,17,17,.14);
 }
 .dk-post-top { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
