@@ -47,6 +47,10 @@ Pick the app on the sign-in screen and tap **Fill in**. You can switch apps from
 | `#/biz/talent`, `#/biz/chat/:id` | Talent, favourites and messages |
 | `#/biz/profile` | Billing (15% of each filled shift) and locations |
 
+## On a laptop
+
+At 1024px and wider the professional app switches to a web layout (from Noel's *Chairly hygienist web app* design): a left rail with Discover, My shifts, Messages, Pay, Radius and Profile; Discover as one shift at a time in a centred feed with a summary panel on the right; My shifts as tickets with a week strip; shift details and the counter offer in a large dialog; two-pane Messages; and a feed-style Profile. Phones and tablets (below 1024px) keep the phone layout, unchanged. The practice app looks the same at every size.
+
 ## How it feels on a phone
 
 - Bottom tab bar on phones; a side rail on tablets and a rail plus summary panel on desktop, like Instagram on the web.

@@ -39,7 +39,15 @@
     map: '<path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
     receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
-    refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>'
+    refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>',
+    // Laptop layout (professional app)
+    dhome: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+    dcal: '<path d="M7 3v4M17 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+    plane: '<path d="M21 3L3 10.5l7 3 3 7zM10 13.5L21 3"/>',
+    coin: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM14.5 9.2c-.5-.8-1.4-1.2-2.5-1.2-1.4 0-2.5.7-2.5 1.8 0 2.6 5 1.2 5 3.8 0 1.1-1.1 1.9-2.6 1.9-1.1 0-2.1-.4-2.6-1.2M12 6.5V8M12 16v1.5"/>',
+    dpin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/>',
+    duser: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',
+    bookmark: '<path d="M6 3h12v18l-6-4.5L6 21z"/>'
   };
   const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[n] || ''}</svg>`;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -106,8 +114,23 @@
   const go = (hash, replace) => { if (replace) location.replace(hash); else location.hash = hash; };
   const home = () => (S.session && S.session.mode === 'practice' ? '#/biz/today' : '#/pro/discover');
 
+  // Laptop screens get the web layout of the professional app. Phones and tablets keep the phone layout.
+  const deskMQ = window.matchMedia('(min-width: 1024px)');
+  const isDesk = () => !!(S.session && S.session.mode === 'pro' && deskMQ.matches);
+  const setDesk = () => { const d = isDesk(); document.documentElement.classList.toggle('desk', d); return d; };
+  const useDesk = (r) => isDesk() && !!r.deskRender;
+  const paint = (r, param, main) => {
+    const d = useDesk(r);
+    main.classList.toggle('dk-main', d);
+    main.innerHTML = d ? r.deskRender(param) : r.render(param);
+    if (d && r.deskMount) r.deskMount(main, param);
+    else if (!d && r.mount) r.mount(main, param);
+    return d;
+  };
+
   function route() {
     closeLayer(true);
+    setDesk();
     const { key, param, mode } = parse();
     if (!S.session) { if (key !== 'login') return go('#/login', true); return renderLogin(); }
     if (key === 'login' || !routes[key]) return go(home(), true);
@@ -121,11 +144,11 @@
     const app = $('.app');
     app.classList.toggle('no-tabs', !!r.noTabs);
     document.body.classList.toggle('no-tabs', !!r.noTabs);
+    app.classList.toggle('dk-narrow', useDesk(r) && !!r.deskNarrow);
     renderTop(r, param);
     const main = $('#main');
-    main.innerHTML = r.render(param);
-    if (r.mount) r.mount(main, param);
-    markNav(r.tab);
+    paint(r, param, main);
+    markNav(r.tab, r.deskTab);
     renderAside();
     updateBadges();
     document.title = (r.title ? (typeof r.title === 'function' ? r.title(param) : r.title) + ' · ' : '') + 'Chairly';
@@ -138,9 +161,12 @@
   const refresh = () => {
     if (!currentRoute) return;
     const { param } = parse(); const y = window.scrollY;
-    const main = $('#main'); main.innerHTML = currentRoute.render(param);
-    $$('.page', main).forEach((p) => { p.style.animation = 'none'; });
-    if (currentRoute.mount) currentRoute.mount(main, param);
+    const main = $('#main');
+    const r = currentRoute; const d = useDesk(r);
+    main.innerHTML = d ? r.deskRender(param) : r.render(param);
+    $$('.page, .dk-anim', main).forEach((p) => { p.style.animation = 'none'; });
+    if (d && r.deskMount) r.deskMount(main, param, true);
+    else if (!d && r.mount) r.mount(main, param);
     renderTop(currentRoute, param); renderAside(); updateBadges(); window.scrollTo(0, y);
   };
 
@@ -183,19 +209,39 @@
         <nav class="tabbar" aria-label="Main">
           ${items.map((n) => `<a class="tab" href="${n.href}" data-tab="${n.tab}" aria-label="${n.label}">${n.plus ? `<span class="plus">${icon('plus')}</span>` : icon(n.ic, 'lg')}<span class="lbl">${n.plus ? '' : n.label}</span><span class="badge-n" data-badge="${n.tab}" hidden></span></a>`).join('')}
         </nav>
+        ${mode === 'pro' ? deskRail() : ''}
       </div>`;
+  }
+  // Left rail of the laptop layout (hidden below 1024px)
+  const deskNav = [
+    { tab: 'discover', href: '#/pro/discover', label: 'Discover', ic: 'dhome' },
+    { tab: 'shifts', href: '#/pro/shifts', label: 'My shifts', ic: 'dcal' },
+    { tab: 'inbox', href: '#/pro/inbox', label: 'Messages', ic: 'plane' },
+    { tab: 'pay', href: '#/pro/pay', label: 'Pay', ic: 'coin' },
+    { tab: 'radius', href: '#/pro/radius', label: 'Radius', ic: 'dpin' },
+    { tab: 'profile', href: '#/pro/profile', label: 'Profile', ic: 'duser' }
+  ];
+  function deskRail() {
+    return `<nav class="drail" aria-label="Main">
+      <a class="dbrand" href="#/pro/discover" aria-label="Chairly home"><svg class="word-mark" viewBox="14 12 40 40" aria-hidden="true"><path d="M18.5 16.5 L22 20.5" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><path d="M23.5 26 L27.5 37 Q28.5 39.5 31.5 39.5 H43.5 L49.5 47" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 39.5 V49.5 M28 49.5 H42" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="26.5" r="4.6" fill="#3FA35B"/></svg><span class="lbl">Chairly</span></a>
+      ${deskNav.map((n) => `<a class="dlink" href="${n.href}" data-dtab="${n.tab}" aria-label="${n.label}">${icon(n.ic, 'dk')}<span class="lbl">${n.label}</span><span class="badge-n" data-badge="${n.tab}" hidden></span></a>`).join('')}
+      <div class="grow"></div>
+      <button class="dlink" data-act="switch-mode" aria-label="Open the practice app">${icon('swap', 'dk')}<span class="lbl">Practice app</span></button>
+      <p class="dlic lbl">Licence verified · RDH</p>
+    </nav>`;
   }
   function renderTop(r, param) {
     const t = r.top ? r.top(param) : {};
     const el = $('#topbar'); if (!el) return;
-    el.hidden = !!r.noTop;
+    el.hidden = !!r.noTop || useDesk(r);
     const lead = t.back
       ? `<a class="icon-btn" href="${t.back}" data-back aria-label="Back">${icon('back')}</a>${t.title ? `<h1>${esc(t.title)}</h1>` : ''}`
       : `<a class="brand" href="${home()}"><svg class="word-mark" viewBox="14 12 40 40" aria-hidden="true"><path d="M18.5 16.5 L22 20.5" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><path d="M23.5 26 L27.5 37 Q28.5 39.5 31.5 39.5 H43.5 L49.5 47" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 39.5 V49.5 M28 49.5 H42" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="26.5" r="4.6" fill="#3FA35B"/></svg>Chairly</a>${t.title ? `<h1 class="desk-title">${esc(t.title)}</h1>` : ''}`;
     el.innerHTML = `<div class="lead">${t.leadHtml || lead}</div><div class="acts">${t.actions || ''}</div>`;
   }
-  function markNav(tab) {
+  function markNav(tab, deskTab) {
     $$('[data-tab]').forEach((a) => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    $$('[data-dtab]').forEach((a) => { if (a.dataset.dtab === (deskTab || tab)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   }
   let asideFn = {};
   function renderAside() { const el = $('#aside'); if (el && asideFn[S.session.mode]) el.innerHTML = asideFn[S.session.mode](); }
@@ -366,6 +412,9 @@
   });
 
   window.addEventListener('hashchange', () => { C._navCount = (C._navCount || 0) + 1; route(); });
+  // Crossing the laptop breakpoint (resizing the window) re-renders in the other layout
+  const onDeskChange = () => { if (S.session && currentRoute) route(); };
+  if (deskMQ.addEventListener) deskMQ.addEventListener('change', onDeskChange); else if (deskMQ.addListener) deskMQ.addListener(onDeskChange);
   // Two tabs side by side (Dana and Priya) stay in sync
   window.addEventListener('storage', (e) => { if (e.key === KEY && e.newValue) { try { hydrate(JSON.parse(e.newValue)); if (!layerOpen && S.session) refresh(); } catch (er) { /* ignore */ } } });
 
@@ -377,7 +426,7 @@
     dateLabel, dowShort, dayNum, clock, mins, paidHours, addDays, parseISO, toISO, DOW, MON,
     setAside: (mode, fn) => { asideFn[mode] = fn; },
     setBadges: (mode, fn) => { badgeFn[mode] = fn; },
-    updateBadges, renderAside,
+    updateBadges, renderAside, isDesk: () => document.documentElement.classList.contains('desk'),
     ptr: () => '<div class="ptr" id="ptr" aria-hidden="true"><span class="spinner"></span></div>',
     av: (initials, cls = '', style = '') => `<span class="av ${cls}" aria-hidden="true" style="${style}">${esc(initials)}</span>`,
     boot: () => { C._navCount = 0; route(); }

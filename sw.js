@@ -1,5 +1,5 @@
 // Network first, falling back to the cache, so a new deploy shows up on the next open.
-const CACHE = 'chairly-mobile-v3';
+const CACHE = 'chairly-mobile-v4';
 const SHELL = ['./', 'index.html', 'styles.css', 'data.js', 'core.js', 'pro.js', 'practice.js', 'favicon.svg', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

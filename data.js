@@ -106,6 +106,33 @@ window.CHAIRLY_DATA = {
 
   radius: { 5: { ring: 38, offices: 6 }, 10: { ring: 72, offices: 14 }, 15: { ring: 98, offices: 22 }, 25: { ring: 140, offices: 37 } },
 
+  // Extra content for the laptop layout of the professional app
+  desk: {
+    handle: 'priya.s', onTime: '98%', years: 9,
+    highlights: [
+      { n: 'Perio', i: 'PM', theme: 'green' }, { n: 'Anaesthesia', i: 'LA', theme: 'blue' },
+      { n: 'Nitrous', i: 'N2', theme: 'amber' }, { n: 'CareStack', i: 'CS', theme: 'stone' }, { n: 'Availability', i: 'AV', theme: 'stone', href: '#/pro/radius' }
+    ],
+    suggest: [
+      { n: 'Harbor Dental', d: '4.2 mi · hiring permanent', i: 'HD', theme: 'blue' },
+      { n: 'Maple Orthodontics', d: '7.8 mi · Saturday shifts', i: 'MO', theme: 'amber' },
+      { n: 'Nguyen Family Care', d: '5.0 mi · $61/hr', i: 'NF', theme: 'green' }
+    ],
+    workedAt: [
+      { name: 'Riverside Dental', sub: '$58/hr · 4.9', meta: '12 shifts', theme: 'green' },
+      { name: 'Oak Park Family Dental', sub: '$60/hr · 4.8', meta: '9 shifts', theme: 'blue' },
+      { name: 'Hillcrest Dental', sub: '$58/hr · 4.9', meta: '8 shifts', theme: 'rose' },
+      { name: 'Lakeview Dental Care', sub: '$57/hr · 4.7', meta: '6 shifts', theme: 'stone' },
+      { name: 'Maple Court Dental', sub: '$57/hr · 5.0', meta: '5 shifts', theme: 'amber' },
+      { name: 'Bright Smiles Pediatric', sub: '$55/hr · 4.8', meta: '4 shifts', theme: 'green' }
+    ],
+    reviews: [
+      { q: '“Priya had our schedule running smoothly by 9 am. We rebook her every time she’s free.”', by: 'Dr. Patel, Riverside Dental', when: '4 Dec' },
+      { q: '“Gentle with anxious patients and her charting was spotless.”', by: 'Lakeview Dental Care', when: '2 Dec' },
+      { q: '“Great with our perio patients. The day ran faster than any we’ve had.”', by: 'Hillcrest Dental', when: '10 Dec' }
+    ]
+  },
+
   // ---------- Practice (admin on the phone) ----------
   practice: {
     org: 'Riverside Dental Group', user: 'Dana Reyes', first: 'Dana', initials: 'DR', title: 'Practice manager',

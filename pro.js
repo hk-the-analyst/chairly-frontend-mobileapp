@@ -182,6 +182,12 @@
   };
   function keys(e) {
     if (e.target.closest('input, textarea, select') || $('#layer').children.length) return;
+    if (C.isDesk()) {
+      if (location.hash !== '#/pro/discover') return;
+      if (e.key === 'ArrowRight') acts['dk-like']();
+      if (e.key === 'ArrowLeft') acts['dk-pass']();
+      return;
+    }
     if (e.key === 'ArrowRight') fling($('#deck .swipe:not(.under)'), 1);
     if (e.key === 'ArrowLeft') fling($('#deck .swipe:not(.under)'), -1);
   }
@@ -192,7 +198,7 @@
     const id = el.dataset.card; if (!P.saved.includes(id)) P.saved.push(id);
     toast('Saved for later. It’s starred in the list view.'); fling(el, -1);
   };
-  acts['pro-restart'] = () => { P.passed = []; save(); renderDeck(); };
+  acts['pro-restart'] = () => { P.passed = []; save(); if (C.isDesk()) dkPaint(); else renderDeck(); };
   acts['pro-open'] = (el) => go('#/pro/shift/' + el.dataset.id);
 
   // ---------- List ----------
@@ -387,13 +393,23 @@
     setTimeout(() => { const m = $('#msgs'); if (m) { m.insertAdjacentHTML('beforeend', '<div class="bubble typing" id="typing" aria-label="Typing"><i></i><i></i><i></i></div>'); scrollEnd(); } }, 500);
     setTimeout(() => { P.chats[id].push({ from: 'them', text: reply(text), at: Date.now() }); save(); renderMsgs(id, true); buzz(6); }, 1900);
   }
-  const scrollEnd = () => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  const scrollEnd = () => {
+    const pane = C.isDesk() && $('#dk-scroll');
+    if (pane) pane.scrollTo({ top: pane.scrollHeight, behavior: 'smooth' });
+    else window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  };
   function msgsHtml(id) {
     const list = P.chats[id] || [];
     const lastMe = list.map((m) => m.from).lastIndexOf('me');
     return `<p class="day">Today</p>${list.map((m, i) => `<div class="bubble${m.from === 'me' ? ' me' : ''}">${esc(m.text)}</div>${i === lastMe && i < list.length - 1 ? '' : ''}`).join('')}${lastMe === list.length - 1 && lastMe >= 0 ? '<p class="read">Delivered</p>' : ''}`;
   }
-  function renderMsgs(id, scroll) { const m = $('#msgs'); if (!m) return; m.innerHTML = msgsHtml(id); if (scroll) scrollEnd(); }
+  function renderMsgs(id, scroll) {
+    const m = $('#msgs'); if (!m) return; m.innerHTML = msgsHtml(id); if (scroll) scrollEnd();
+    // Laptop layout: keep the thread list's preview line in step with the conversation
+    const pv = C.isDesk() && $(`.dk-thread[data-thread="${id}"] .pv`);
+    const last = (P.chats[id] || []).slice(-1)[0];
+    if (pv && last) pv.textContent = (last.from === 'me' ? 'You: ' : '') + last.text;
+  }
   routes['pro/chat'] = {
     tab: 'inbox', noTabs: true, pinTop: true, keepScroll: false, title: 'Chat',
     top: (id) => {
@@ -548,6 +564,303 @@
       }));
     }
   };
+
+  // =====================================================================
+  // Laptop layout (1024px and wider), from the "Chairly hygienist web app" design.
+  // core.js only calls deskRender / deskMount on laptop widths, so phones and
+  // tablets keep rendering the screens above exactly as before.
+  // =====================================================================
+  const DK = D.desk;
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const fullDay = (iso) => { const d = C.parseISO(iso); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+  const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
+  const dkAv = (initials, t, cls = '') => `<span class="dk-av ${cls}" style="background:${t.bg};color:${t.fg}" aria-hidden="true">${esc(initials)}</span>`;
+  const dkHead = (eyebrow, title, right) => `<header class="dk-head"><div><p class="dk-eyebrow">${esc(eyebrow)}</p><h1 class="dk-h1">${title}</h1></div>${right || ''}</header>`;
+  const dkArt = '<svg class="dk-art" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="200" cy="200" r="56" stroke-opacity="0.35"/><circle cx="200" cy="200" r="108" stroke-opacity="0.25"/><circle cx="200" cy="200" r="160" stroke-opacity="0.18" stroke-dasharray="6 6"/><circle cx="200" cy="200" r="212" stroke-opacity="0.12"/></g><g fill="currentColor"><circle cx="200" cy="200" r="11"/><circle cx="130" cy="150" r="5" fill-opacity="0.5"/><circle cx="290" cy="160" r="5" fill-opacity="0.5"/><circle cx="262" cy="278" r="5" fill-opacity="0.5"/><circle cx="118" cy="262" r="5" fill-opacity="0.5"/></g></svg>';
+  const shortName = (o) => o.replace(/^Riverside Dental · /, '').replace(/ (Family )?Dental( Care)?$| Pediatric$/, '');
+  const askFor = (c) => String((c.facts && c.facts['Ask for']) || c.office).split(/ · |, /)[0];
+  const initialsOf = (s) => s.replace(/^Dr\.\s*/, 'Dr ').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  const monOf = (c) => (c.date.split(' ')[2] || 'Dec').toUpperCase();
+  const dkDate = (c) => { const t = theme(c.theme); return `<span class="dk-date" style="background:${t.bg};color:${t.fg}"><b>${esc(c.day)}</b>${monOf(c)}</span>`; };
+  const earnedDec = () => D.payouts.paid.reduce((a, p) => a + p.amount, 0) + D.payouts.pending.amount;
+  const shiftsDec = () => D.payouts.paid.length + 1;
+  const booked = () => Object.entries(P.liked).filter(([, s]) => s === 'confirmed').map(([id]) => card(id)).filter(Boolean).sort((a, b) => sortKey(a) - sortKey(b));
+  const geofence = (c) => `${c.dist} mi · ${c.dist <= P.radius ? 'inside' : 'just outside'} your geofence`;
+  const dkFoot = '<p class="dk-foot">Pay rules · Licence · Help · Privacy<br>Sample data, nothing here is real · © 2026 Chairly</p>';
+  let dkLiked = null; const dkNotify = {};
+  const dkMe = () => `<div class="dk-me"><a href="#/pro/profile" aria-label="My profile">${dkAv(D.pro.initials, { bg: 'var(--soft)', fg: 'var(--ink)' }, 'lg line')}</a><div><b>${esc(DK.handle)}</b><span>${esc(D.pro.name)} · ${esc(D.pro.role)}</span></div></div>`;
+
+  // ---------- Discover: one shift at a time, like a post in a feed ----------
+  function dkStories() {
+    const left = deckCards().map((c) => c.id);
+    return `<section class="dk-stories" aria-label="Offices with shifts near you">${allCards().filter((c) => !filledByOther(c)).map((c) => {
+      const t = theme(c.theme); const fresh = left.includes(c.id);
+      return `<a class="dk-story" href="#/pro/shift/${c.id}"><span class="ring" style="border-color:${fresh ? t.fg : 'var(--line)'}"><span style="background:${t.bg};color:${t.fg}">${esc(c.initials)}</span></span><span class="nm">${esc(shortName(c.office))}</span></a>`;
+    }).join('')}<a class="dk-story" href="#/pro/radius" aria-label="Widen my radius"><span class="ring add">${icon('plus')}</span><span class="nm">Widen radius</span></a></section>`;
+  }
+  function dkPost() {
+    const left = deckCards();
+    if (!left.length) {
+      const n = Object.keys(P.liked).length;
+      return `<div class="dk-post dk-empty dk-anim"><h2>You’re all caught up</h2><p class="muted">You said “I’m in” to ${n} shift${n === 1 ? '' : 's'}. We’ll tell you the moment an office says yes.</p>
+        <div class="row" style="justify-content:center;margin-top:8px"><a class="btn" href="#/pro/radius">Widen my radius</a><button class="btn primary" data-act="pro-restart">Start over</button></div></div>`;
+    }
+    const c = left[0]; const t = theme(c.theme);
+    const all = allCards().filter((x) => !filledByOther(x)); const pos = all.length - left.length + 1;
+    const saved = P.saved.includes(c.id);
+    return `<article class="dk-post dk-anim" data-card="${c.id}" aria-label="${esc(c.office)}, ${esc(c.date)}, ${money(c.rate)} an hour">
+      <div class="dk-post-top">${dkAv(c.initials, t)}<div class="grow"><b>${esc(c.office)}</b><span>${geofence(c)}</span></div><span class="badge" style="background:${t.bg};color:${t.fg}">${esc(c.badge)}</span></div>
+      <div class="dk-cover" style="background:${t.bg};color:${t.fg}" data-dbl title="Double-click to say I’m in">${dkArt}<div class="burst">${icon('heart')}</div>
+        <span class="dk-count">${pos}/${all.length}</span>
+        <div class="dk-cover-txt"><span class="dk-when">${esc(c.date)} · ${esc(c.start)} – ${esc(c.end)}</span><span class="dk-rate num">${money(c.rate)}/hr</span><span class="dk-tot">${money(total(c))} for the day · ${c.drive} min drive</span></div>
+      </div>
+      <div class="dk-acts">
+        <button class="dk-ic" data-act="dk-pass" aria-label="Pass on this shift">${icon('x', 'dk')}</button>
+        <button class="dk-ic${saved ? ' on' : ''}" data-act="dk-save" aria-pressed="${saved}" aria-label="Save for later">${icon('bookmark', 'dk')}</button>
+        <a class="dk-ic" href="#/pro/chat/${c.id}" aria-label="Message the office">${icon('plane', 'dk')}</a>
+        <div class="dk-dots" aria-hidden="true">${all.slice(0, 7).map((x, k) => `<span class="${k === pos - 1 ? 'on' : ''}"></span>`).join('')}</div>
+        <button class="btn primary dk-in" data-act="dk-like">${icon(c.instant ? 'bolt' : 'check', 'sm')}${c.instant ? 'Book now' : 'I’m in'}</button>
+      </div>
+      <div class="dk-cap"><p><b>${esc(askFor(c))}</b> ${esc(c.note)}</p><div class="chips wrap">${c.tags.map((x) => `<span class="badge">${esc(x)}</span>`).join('')}</div><a href="#/pro/shift/${c.id}">View full shift${c.counter ? ' and counter offer' : ''}</a></div>
+    </article>`;
+  }
+  const dkLikedBar = () => (dkLiked && deckCards().length ? `<a class="dk-bar" href="#/pro/shifts"><span>Sent to ${esc(dkLiked)}</span><b>See status ›</b></a>` : '');
+  function dkAsideDiscover() {
+    const next = booked()[0];
+    return `<aside class="dk-right" aria-label="Summary">${dkMe()}
+      <div class="dk-box"><p class="small muted">Earned in December</p><p class="dk-big num">${money(earnedDec())}</p><p class="small muted">${shiftsDec()} shifts · next payout ${esc(C.dateLabel(C.addDays(D.today.iso, 1)))}</p></div>
+      <div class="dk-box"><p class="dk-box-t">Next up</p>${next ? `<a class="dk-next" href="#/pro/chat/${next.id}">${dkDate(next)}<div><b>${esc(next.office)}</b><span>${esc(next.start)} – ${esc(next.end)} · confirmed</span></div></a>` : '<p class="small muted">Nothing booked yet. Say “I’m in” to a shift you like.</p>'}</div>
+      <div class="dk-sugg"><p class="dk-box-t muted">New offices near you</p>${DK.suggest.map((o, i) => `<div class="dk-sug">${dkAv(o.i, theme(o.theme), 'sm')}<div class="grow"><b>${esc(o.n)}</b><span>${esc(o.d)}</span></div><button class="btn sm" data-act="dk-notify" data-id="${i}" aria-pressed="${!!dkNotify[i]}">${dkNotify[i] ? 'Notifying' : 'Notify me'}</button></div>`).join('')}</div>
+      ${dkFoot}</aside>`;
+  }
+  const dkDiscoverCol = () => `<div class="dk-col">${dkHead(fullDay(D.today.iso), `${greet()}, ${esc(D.pro.first)}`, `<div style="flex:none">${radiusBtn()}</div>`)}
+    ${dkStories()}<div id="dk-deck">${dkPost()}</div>${dkLikedBar()}<a class="dk-all" href="#/pro/list">${icon('list', 'sm')}See every shift as a list</a></div>`;
+  function bindDbl(main) {
+    const cv = $('[data-dbl]', main); if (!cv) return;
+    cv.addEventListener('dblclick', () => { const b = $('.burst', cv); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); buzz(12); setTimeout(() => acts['dk-like'](), 420); });
+  }
+  const dkPaint = () => { const r = routes['pro/discover']; const main = $('#main'); main.innerHTML = r.deskRender(); r.deskMount(main); C.updateBadges(); };
+  Object.assign(routes['pro/discover'], {
+    deskRender: () => `<div class="dk-wrap">${dkDiscoverCol()}${dkAsideDiscover()}</div>`,
+    deskMount: (main) => { bindDbl(main); window.addEventListener('keydown', keys); }
+  });
+  acts['dk-like'] = () => {
+    const c = deckCards()[0]; if (!c) return;
+    like(c);
+    if (c.instant) { go('#/pro/match/' + c.id); return; }
+    dkLiked = c.office; dkPaint();
+  };
+  acts['dk-pass'] = () => { const c = deckCards()[0]; if (!c) return; if (!P.passed.includes(c.id)) P.passed.push(c.id); dkLiked = null; save(); dkPaint(); };
+  acts['dk-save'] = () => {
+    const c = deckCards()[0]; if (!c) return;
+    P.saved = P.saved.includes(c.id) ? P.saved.filter((x) => x !== c.id) : P.saved.concat(c.id); save(); C.refresh();
+    toast(P.saved.includes(c.id) ? 'Saved. Find it under Profile › Saved.' : 'Removed from saved');
+  };
+  acts['dk-notify'] = (el) => { const i = el.dataset.id; dkNotify[i] = !dkNotify[i]; C.refresh(); if (dkNotify[i]) toast(`We’ll tell you when ${esc(DK.suggest[i].n)} posts a shift`); };
+
+  // ---------- My shifts: tickets with a week strip ----------
+  let dkTab = null;
+  function dkShiftLists() {
+    const all = allCards();
+    const mine = Object.entries(P.liked).map(([id, st]) => ({ c: all.find((x) => x.id === id), st })).filter((x) => x.c).sort((a, b) => sortKey(a.c) - sortKey(b.c));
+    const extra = D.payouts.paid.filter((p) => !D.done.some((d) => d.office === p.office && d.date === p.date)).map((d) => ({ d }));
+    const past = D.done.map((d, i) => ({ d, i })).concat(extra).sort((a, b) => Number(b.d.date.split(' ')[1]) - Number(a.d.date.split(' ')[1]));
+    return { up: mine.filter((x) => x.st === 'confirmed'), pend: mine.filter((x) => x.st === 'waiting' || x.st === 'countered'), past };
+  }
+  const ticket = (o) => `<article class="dk-ticket dk-anim">
+      <div class="dk-t-top"><div class="dk-t-date" style="background:${o.bg};color:${o.fg}"><span>${o.mon}</span><b>${esc(o.day)}</b></div>
+        <div class="grow"><b>${esc(o.name)}</b><span>${esc(o.when)}</span><span>${esc(o.note)}</span></div><span class="badge ${o.status[1]}">${o.status[0]}</span></div>
+      <div class="dk-perf" aria-hidden="true"></div>
+      <div class="dk-t-bot"><div class="grow"><span class="dk-t-total num">${o.total}</span><span class="xs muted">${esc(o.rate)}</span></div>${o.actions}</div>
+    </article>`;
+  function dkTicket({ c, st }) {
+    const t = theme(c.theme); const ctr = st === 'countered'; const r = ctr ? P.counters[c.id] : c.rate;
+    return ticket({
+      bg: t.bg, fg: t.fg, mon: monOf(c), day: c.day, name: c.office, when: `${c.date} · ${c.start} – ${c.end}`,
+      note: st === 'confirmed' ? 'Check-in opens when you’re within 200 m' : ctr ? `You countered at ${money(r)}/hr` : 'Request sent, the office is reviewing',
+      total: money(Math.round(r * c.hours)), rate: `${money(r)}/hr · ${c.hours} hrs`,
+      status: st === 'confirmed' ? ['Confirmed', 'green'] : ctr ? ['Counter sent', 'blue'] : ['Waiting', 'amber'],
+      actions: `<a class="btn sm" href="#/pro/chat/${c.id}">Message</a>${st === 'confirmed' ? '<button class="btn primary sm" data-act="pro-directions">Directions</button>' : `<a class="btn primary sm" href="#/pro/shift/${c.id}">${ctr ? 'View offer' : 'View shift'}</a>`}`
+    });
+  }
+  function dkPastTicket({ d, i }) {
+    const paid = i === undefined || d.status === 'Paid';
+    const cta = i !== undefined && d.rate
+      ? (P.rated.includes(i) ? '<span class="badge green">Rated</span>' : `<button class="btn primary sm" data-act="pro-rate" data-id="${i}">Rate office</button>`)
+      : `<button class="btn primary sm" data-act="dk-rebook" data-id="${esc(d.office)}">Rebook</button>`;
+    return ticket({ bg: '#F1F0EC', fg: '#5F5E5B', mon: 'DEC', day: d.date.split(' ')[1], name: d.office, when: `${d.date} · 8 hrs`, note: paid ? 'Paid' : d.status, total: money(d.amount), rate: `${money(d.amount / 8)}/hr · 8 hrs`, status: paid ? ['Completed', ''] : ['Paying out', 'amber'], actions: cta });
+  }
+  function dkWeek(L) {
+    const start = C.addDays(D.today.iso, -((C.parseISO(D.today.iso).getUTCDay() + 6) % 7));
+    return `<section class="dk-week" aria-label="This week">${[0, 1, 2, 3, 4, 5, 6].map((k) => {
+      const iso = C.addDays(start, k); const lbl = C.dateLabel(iso);
+      const dot = L.up.some((x) => x.c.date === lbl) ? 'var(--green)' : L.pend.some((x) => x.c.date === lbl) ? 'var(--amber)' : L.past.some((x) => x.d.date === lbl) ? '#BDBCB8' : 'transparent';
+      return `<div><span class="dow">${'MTWTFSS'[k]}</span><span class="n${iso === D.today.iso ? ' today' : iso < D.today.iso ? ' past' : ''}">${C.dayNum(iso)}</span><span class="wd" style="background:${dot}"></span></div>`;
+    }).join('')}</section>`;
+  }
+  const weekTitle = () => { const s = C.addDays(D.today.iso, -((C.parseISO(D.today.iso).getUTCDay() + 6) % 7)); return `${C.dayNum(s)} – ${C.dayNum(C.addDays(s, 6))} ${MONTHS[C.parseISO(s).getUTCMonth()]}`; };
+  function dkAsideShifts() {
+    const weeks = [['W1', 0], ['W2', 0], ['W3', 0]];
+    D.payouts.paid.concat([D.payouts.pending]).forEach((p) => { const d = Number(p.date.split(' ')[1]); weeks[d <= 6 ? 0 : d <= 13 ? 1 : 2][1] += p.amount; });
+    const max = Math.max(...weeks.map((w) => w[1]), 1);
+    const offices = new Set(D.payouts.paid.map((p) => p.office).concat(D.payouts.pending.office)).size;
+    return `<aside class="dk-right" aria-label="Summary">
+      <div class="dk-box"><p class="small muted">December so far</p><p class="dk-big num">${money(earnedDec())}</p><p class="small muted">${shiftsDec()} shifts · ${offices} offices</p>
+        <div class="dk-bars" role="img" aria-label="Earnings by week">${weeks.map((w, k) => `<div><span class="bar" style="height:${Math.round((w[1] / max) * 80) + 8}px;background:${k === weeks.length - 1 ? 'var(--ink)' : '#D4D3CF'}" title="${w[0]}: ${money(w[1])}"></span><span class="xs muted">${w[0]}</span></div>`).join('')}</div></div>
+      <div class="dk-box"><p class="dk-box-t">How check-in works</p><p class="small muted" style="line-height:1.55">Check-in opens when you’re within 200 m of the office. Pay lands the next morning, or cash out instantly from Pay.</p></div>
+      ${dkFoot}</aside>`;
+  }
+  Object.assign(routes['pro/shifts'], {
+    deskRender: () => {
+      const L = dkShiftLists();
+      if (!dkTab) dkTab = L.up.length ? 'up' : L.pend.length ? 'pend' : 'past';
+      const tabs = [['up', 'Upcoming'], ['pend', 'Pending'], ['past', 'Past']];
+      const items = L[dkTab];
+      return `<div class="dk-wrap"><div class="dk-col">${dkHead(weekTitle(), 'My shifts')}${dkWeek(L)}
+        <div class="dk-seg" role="group" aria-label="Filter shifts">${tabs.map(([k, l]) => `<button data-act="dk-tab" data-id="${k}" aria-pressed="${dkTab === k}">${l} <span>${L[k].length}</span></button>`).join('')}</div>
+        ${items.length ? items.map((x) => (dkTab === 'past' ? dkPastTicket(x) : dkTicket(x))).join('') : `<div class="dk-box" style="text-align:center;align-items:center"><p class="muted">${dkTab === 'up' ? 'Nothing booked yet.' : 'Nothing waiting on an office.'}</p><a class="btn primary sm" href="#/pro/discover">Find shifts</a></div>`}
+      </div>${dkAsideShifts()}</div>`;
+    },
+    deskMount: () => { P.newShifts = 0; save(); C.updateBadges(); },
+    leave: () => { dkTab = null; }
+  });
+  acts['dk-tab'] = (el) => { dkTab = el.dataset.id; C.refresh(); };
+  acts['dk-rebook'] = (el) => toast(`We’ll show you ${esc(el.dataset.id)}’s next opening first.`);
+
+  // ---------- Shift detail and counter offer: a large dialog over Discover ----------
+  const dkRate = {};
+  let dkEsc = null;
+  const dkClose = () => { if (C._navCount > 0) history.back(); else go('#/pro/discover'); };
+  function dkShiftModal(id) {
+    const c = card(id);
+    if (!c) return '<div class="dk-modal-wrap"><div class="dk-modal dk-gone"><p class="muted">This shift is no longer listed.</p><a class="btn" href="#/pro/discover">Back to Discover</a></div></div>';
+    const t = theme(c.theme); const st = P.liked[id]; const hrs = c.hours;
+    const r = dkRate[id] || c.rate;
+    const facts = [['Date', c.date], ['Hours', `${c.start} – ${c.end}`]].concat(Object.entries(c.facts).slice(0, 4));
+    let rateBox;
+    if (!st && c.counter) {
+      const d = r - c.rate;
+      const hint = d > 0 ? `+${money(d)}/hr above asking · +${money(Math.round(d * hrs))} for the day. Offices often accept up to ${money(c.counter[1])}.`
+        : d < 0 ? `${money(-d)}/hr under asking. The office will likely say yes quickly.` : 'Matches the office’s asking rate. Step it up to send a counter offer.';
+      rateBox = `<div class="dk-rate-box"><div class="between"><b>Your rate</b><span class="xs muted">Area range ${money(c.counter[0])} – ${money(c.counter[1])}/hr</span></div>
+        <div class="dk-stepper"><button data-act="dk-step" data-id="${id}" data-n="-1" aria-label="Lower rate by $1"${r <= c.counter[0] ? ' disabled' : ''}>${icon('minus')}</button>
+          <div><span class="v num" aria-live="polite">${money(r)}</span><span class="u">/hr</span><span class="t">${money(Math.round(r * hrs))} for ${hrs} hrs</span></div>
+          <button data-act="dk-step" data-id="${id}" data-n="1" aria-label="Raise rate by $1"${r >= c.counter[1] ? ' disabled' : ''}>${icon('plus')}</button></div>
+        <p class="small muted" style="text-align:center">${hint}</p></div>`;
+    } else {
+      const shown = st === 'countered' ? P.counters[id] : c.rate;
+      rateBox = `<div class="dk-rate-box between"><span class="small muted">${st === 'countered' ? 'You asked' : 'Offered rate'} · ${money(Math.round(shown * hrs))} for the day</span><b class="dk-rate-b num">${money(shown)}/hr</b></div>`;
+    }
+    const status = {
+      confirmed: '<div class="status green"><b>You’re booked.</b> It’s in your calendar.</div>',
+      waiting: `<div class="status amber">Request sent. ${esc(c.office)} usually replies within 20 minutes.</div>`,
+      countered: `<div class="status blue">Counter sent at ${money(P.counters[id])}/hr. ${esc(c.office)} usually replies within 20 minutes.</div>`,
+      filled: '<div class="status" style="background:var(--soft)">The office filled this shift with someone else.</div>'
+    }[st] || '';
+    const btns = st === 'confirmed' ? `<a class="btn lg" href="#/pro/shifts">See in My shifts</a><a class="btn primary lg" href="#/pro/chat/${id}">${icon('chat', 'sm')}Message office</a>`
+      : st ? `<a class="btn lg" href="#/pro/chat/${id}">Message office</a><a class="btn primary lg" href="#/pro/shifts">See in My shifts</a>`
+      : `${c.counter ? `<button class="btn lg dk-outline" data-act="dk-counter" data-id="${id}"${r === c.rate ? ' disabled' : ''}>Send counter offer</button>` : ''}<button class="btn primary lg" data-act="dk-accept" data-id="${id}">${c.instant ? icon('bolt', 'sm') + 'Book now' : 'Accept'} at ${money(c.rate)}/hr</button>`;
+    return `<div class="dk-modal-wrap" role="dialog" aria-modal="true" aria-label="${esc(c.office)}, ${esc(c.date)}">
+      <a class="dk-close" href="#/pro/discover" data-back aria-label="Close">${icon('x', 'dk')}</a>
+      <div class="dk-modal dk-anim">
+        <div class="dk-mcover" style="background:${t.bg};color:${t.fg}">${dkArt}<span class="badge dk-mbadge" style="color:${t.fg}">${esc(c.badge)}</span>
+          <div class="dk-cover-txt"><span class="dk-when">${esc(c.date)} · ${esc(c.start)} – ${esc(c.end)}</span><span class="dk-rate xl num">${money(c.rate)}/hr</span><span class="dk-tot">${money(total(c))} for the day · ${c.drive} min drive</span></div></div>
+        <div class="dk-mside">
+          <div class="dk-mhead">${dkAv(c.initials, t)}<div class="grow"><b>${esc(c.office)}</b><span>${geofence(c)} · ${esc(c.rating)}</span></div><a class="dk-link" href="#/pro/chat/${id}">Message</a></div>
+          <div class="dk-mbody">
+            <div class="dk-note">${dkAv(initialsOf(askFor(c)), { bg: 'var(--soft)', fg: 'var(--ink)' }, 'sm line')}<p><b>${esc(askFor(c))}</b> ${esc(c.quote || c.note)}</p></div>
+            <div class="dk-facts">${facts.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+            ${rateBox}
+          </div>
+          <div class="dk-mfoot">${status}<div class="dk-mbtns">${btns}</div></div>
+        </div>
+      </div></div>`;
+  }
+  Object.assign(routes['pro/shift'], {
+    deskRender: (id) => `<div class="dk-wrap dk-behind" aria-hidden="true" inert>${dkDiscoverCol()}${dkAsideDiscover()}</div>${dkShiftModal(id)}`,
+    deskMount: (main) => {
+      document.documentElement.classList.add('dk-lock');
+      const w = $('.dk-modal-wrap', main); if (w) w.addEventListener('click', (e) => { if (e.target === w) dkClose(); });
+      if (!dkEsc) { dkEsc = (e) => { if (e.key === 'Escape' && !$('#layer').children.length) dkClose(); }; window.addEventListener('keydown', dkEsc); }
+    },
+    leave: () => { document.documentElement.classList.remove('dk-lock'); if (dkEsc) { window.removeEventListener('keydown', dkEsc); dkEsc = null; } }
+  });
+  acts['dk-step'] = (el) => { const c = card(el.dataset.id); dkRate[c.id] = Math.max(c.counter[0], Math.min(c.counter[1], (dkRate[c.id] || c.rate) + Number(el.dataset.n))); buzz(4); C.refresh(); };
+  acts['dk-counter'] = (el) => { const c = card(el.dataset.id); const r = dkRate[c.id] || c.rate; like(c, r); toast(`Counter sent at ${money(r)}/hr`); C.refresh(); };
+  acts['dk-accept'] = (el) => {
+    const c = card(el.dataset.id); like(c);
+    if (c.instant) go('#/pro/match/' + c.id); else { toast(`Request sent to ${esc(c.office)}`); C.refresh(); }
+  };
+
+  // ---------- Messages: threads on the left, conversation on the right ----------
+  const dkThreadIds = (sel) => { const ids = Object.keys(P.chats).filter((id) => P.chats[id].length); if (sel && !ids.includes(sel)) ids.unshift(sel); return ids; };
+  function dkMessages(selArg) {
+    const ids = dkThreadIds(selArg); const sel = selArg || ids[0];
+    if (sel) P.unread[sel] = 0;
+    const list = ids.map((id) => {
+      const { c } = chatMeta(id); const t = theme(c ? c.theme : 'stone'); const log = P.chats[id] || []; const last = log[log.length - 1];
+      return `<a class="dk-thread${id === sel ? ' on' : ''}" data-thread="${id}" href="#/pro/chat/${id}"${id === sel ? ' aria-current="true"' : ''}>${dkAv(c ? c.initials : '?', t, 'xl')}<span class="grow"><b${P.unread[id] ? ' class="unread"' : ''}>${esc(c ? c.office : 'Office')}</b><span class="pv">${last ? (last.from === 'me' ? 'You: ' : '') + esc(last.text) : 'No messages yet'}</span></span>${P.unread[id] ? '<span class="udot" aria-label="unread"></span>' : ''}</a>`;
+    }).join('');
+    let conv;
+    if (!sel) conv = '<section class="dk-conv dk-conv-empty"><p class="muted">When an office confirms you, you can message them here.</p><a class="btn primary sm" href="#/pro/discover">Find shifts</a></section>';
+    else {
+      const { c, who } = chatMeta(sel); const t = theme(c ? c.theme : 'stone'); const st = P.liked[sel];
+      conv = `<section class="dk-conv" aria-label="Conversation">
+        <div class="dk-conv-head">${dkAv(c ? c.initials : '?', t)}<div class="grow"><b>${esc(c ? c.office : 'Office')}</b><span>${esc(who)}${st === 'confirmed' ? ' · you’re booked' : ''}</span></div>${c ? `<a class="dk-link" href="#/pro/shift/${sel}">Shift details</a>` : ''}</div>
+        <div class="dk-conv-body" id="dk-scroll">
+          ${c ? `<div class="dk-pin">${dkDate(c)}<div class="grow"><b>${esc(c.role || 'Hygiene')} · ${esc(c.date)}</b><span>${esc(c.start)} – ${esc(c.end)} · ${money(total(c))}</span></div><span class="dk-pin-rate num">${money(c.rate)}/hr</span></div>` : ''}
+          <div class="msgs" id="msgs">${msgsHtml(sel)}</div>
+        </div>
+        <div class="dk-quick">${D.quickReplies.map((q) => `<button class="chip" data-act="pro-quick" data-id="${sel}" data-text="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+        <form class="dk-compose" data-form="pro-send" data-id="${sel}"><label class="sr" for="msg-in">Message</label><input id="msg-in" type="text" autocomplete="off" enterkeyhint="send" placeholder="Message ${esc(c ? c.office : 'the office')}…"><button class="send" type="submit" aria-label="Send message">${icon('plane', 'sm')}</button></form>
+      </section>`;
+    }
+    return `<div class="dk-wrap dk-msgs"><div class="dk-threads"><h1 class="dk-h1">Messages</h1><div class="dk-tlist">${list || '<p class="small muted" style="padding:12px">No conversations yet.</p>'}</div></div>${conv}</div>`;
+  }
+  const dkMsgMount = (main, id, refreshed) => {
+    save(); C.updateBadges();
+    const s = $('#dk-scroll', main); if (s) s.scrollTop = s.scrollHeight;
+    const inp = $('#msg-in', main); if (inp && !refreshed) inp.focus({ preventScroll: true });
+  };
+  Object.assign(routes['pro/inbox'], { deskNarrow: true, deskRender: () => dkMessages(null), deskMount: (m, p, r) => dkMsgMount(m, null, r) });
+  Object.assign(routes['pro/chat'], { deskNarrow: true, deskRender: (id) => dkMessages(id), deskMount: dkMsgMount });
+
+  // ---------- Profile: a feed-style profile page ----------
+  let dkPTab = 'worked';
+  Object.assign(routes['pro/profile'], {
+    deskRender: () => {
+      const doneN = P.verify.filter((s) => s === 'done').length;
+      const saved = P.saved.map(card).filter(Boolean);
+      const byOffice = (name) => allCards().find((x) => x.office === name);
+      const tiles = dkPTab === 'saved'
+        ? saved.map((c) => ({ name: c.office, sub: `${money(c.rate)}/hr · ${c.dist} mi`, meta: c.date, theme: c.theme, href: '#/pro/shift/' + c.id }))
+        : DK.workedAt.map((o) => { const c = byOffice(o.name); return { ...o, href: c ? '#/pro/shift/' + c.id : '#/pro/list' }; });
+      const tabs = [['worked', 'Worked at'], ['saved', 'Saved'], ['reviews', 'Reviews']];
+      return `<div class="dk-wrap"><div class="dk-col dk-wide">
+        <header class="dk-phead">
+          <span class="dk-pav"><span>${esc(D.pro.initials)}</span></span>
+          <div class="dk-pinfo">
+            <div class="dk-prow"><h1>${esc(DK.handle)}</h1>${P.verify[0] === 'done' ? '<span class="badge green">Licence verified</span>' : ''}<a class="btn sm" href="#/pro/verify">Edit profile</a><button class="btn sm" data-act="dk-share">Share</button></div>
+            <div class="dk-pstats"><span><b>${D.pro.shifts}</b> shifts</span><span><b>${D.pro.offices}</b> offices</span><span><b>${D.pro.rating}</b> rating</span><span><b>${esc(DK.onTime)}</b> showed up on time</span></div>
+            <p class="dk-pbio"><b>${esc(D.pro.name)}, RDH</b><br>Hygienist · ${DK.years} years · ${D.pro.skills.slice(0, 3).map(esc).join(', ').toLowerCase()}<br><span class="muted">Within ${P.radius} mi of ${esc(D.pro.home)} · from ${money(P.minRate)}/hr · ${doneN} of ${P.verify.length} checks done</span></p>
+          </div>
+        </header>
+        <section class="dk-hl" aria-label="Highlights">${DK.highlights.map((h) => { const t = theme(h.theme); const inner = `<span class="c" style="background:${t.bg};color:${t.fg}">${esc(h.i)}</span><span class="nm">${esc(h.n)}</span>`; return h.href ? `<a class="dk-hl-i" href="${h.href}">${inner}</a>` : `<div class="dk-hl-i">${inner}</div>`; }).join('')}</section>
+        <div class="dk-ptabs" role="group" aria-label="Profile sections">${tabs.map(([k, l]) => `<button data-act="dk-ptab" data-id="${k}" aria-pressed="${dkPTab === k}">${l}</button>`).join('')}</div>
+        ${dkPTab === 'reviews'
+          ? `<div class="dk-reviews">${DK.reviews.map((r) => `<div class="dk-box"><p class="dk-q">${esc(r.q)}</p><p class="small muted">${esc(r.by)} · ${esc(r.when)}</p></div>`).join('')}</div>`
+          : tiles.length ? `<div class="dk-grid">${tiles.map((o) => { const t = theme(o.theme); return `<a class="dk-tile dk-anim" href="${o.href}" style="background:${t.bg};color:${t.fg}"><span class="m">${esc(o.meta)}</span><span><span class="n">${esc(o.name)}</span><span class="s">${esc(o.sub)}</span></span></a>`; }).join('')}</div>`
+          : '<div class="dk-box" style="text-align:center;align-items:center"><p class="muted">No saved shifts yet. Tap the bookmark on a shift in Discover.</p><a class="btn primary sm" href="#/pro/discover">Go to Discover</a></div>'}
+        <div class="dk-acct"><a href="#/pro/verify">${icon('shield', 'sm')}Verification</a><a href="#/pro/pay">${icon('wallet', 'sm')}Pay and payouts</a><button data-act="switch-mode">${icon('swap', 'sm')}Practice app</button><button data-act="reset-demo">${icon('refresh', 'sm')}Reset demo</button><button data-act="sign-out" class="out">${icon('logout', 'sm')}Sign out</button></div>
+      </div></div>`;
+    }
+  });
+  acts['dk-ptab'] = (el) => { dkPTab = el.dataset.id; C.refresh(); };
+  acts['dk-share'] = () => { try { navigator.clipboard.writeText(location.origin + location.pathname); } catch (e) { /* ignore */ } toast('Profile link copied'); };
+
+  // Rail highlight for screens that sit under a different phone tab
+  routes['pro/radius'].deskTab = 'radius';
 
   // ---------- Desktop side panel and badges ----------
   C.setAside('pro', () => {
